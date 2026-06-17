@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RouterOS router configuration page</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #000000; min-height: 100vh; }
+        .container { padding: 40px 60px; max-width: 900px; position: relative; }
+        .header-section { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; }
+        .brand-title { font-size: 32px; font-weight: bold; color: #000000; margin-top: 20px; }
+        .notice-text { font-size: 15px; line-height: 1.4; margin-bottom: 35px; color: #000000; }
+        .webfig-title { font-size: 22px; font-weight: normal; margin-bottom: 15px; }
+        .login-box { display: flex; align-items: flex-start; gap: 20px; margin-bottom: 50px; }
+        .input-fields { display: flex; flex-direction: column; gap: 8px; }
+        .input-row { display: flex; align-items: center; }
+        .input-row label { width: 100px; font-size: 18px; text-align: right; padding-right: 15px; }
+        .input-row input { width: 280px; padding: 4px 6px; font-size: 18px; border: 1px solid #999999; outline: none; }
+        .login-btn { font-size: 16px; padding: 8px 24px; background: linear-gradient(to bottom, #ffffff 0%, #ebebeb 50%, #dddddd 100%); border: 1px solid #aaaaaa; border-radius: 4px; cursor: pointer; box-shadow: 1px 1px 2px rgba(0,0,0,0.15); margin-top: 2px; }
+        
+        .icon-grid { border: 1px solid #cccccc; padding: 30px; display: flex; gap: 25px; max-width: 750px; margin-bottom: 30px; }
+        .icon-item { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; width: 70px; transition: transform 0.1s; }
+        .icon-item:hover { transform: scale(1.05); }
+        .icon-item span { font-size: 15px; color: #000000; }
+        .footer { font-size: 14px; color: #333333; max-width: 750px; text-align: right; padding-top: 10px; }
+
+        /* LOADING MODAL OVERLAY */
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(2px); z-index: 999; justify-content: center; align-items: center; }
+        .modal-box { background-color: #f4f5f7; width: 450px; padding: 35px 25px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid #d1d5db; text-align: center; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #cccccc; border-top: 4px solid #3b82f6; border-radius: 50%; margin: 0 auto 20px auto; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .modal-box h3 { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: #111827; margin-bottom: 12px; font-weight: bold; }
+        .modal-box p { font-size: 14px; color: #4b5563; line-height: 1.5; margin-bottom: 25px; }
+        .progress-bar-container { width: 100%; background-color: #e5e7eb; height: 6px; border-radius: 3px; overflow: hidden; }
+        .progress-fill { width: 35%; height: 100%; background-color: #3b82f6; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header-section">
+            <h1 class="brand-title">RouterOS Router OS</h1>
+            <div style="font-size: 28px; font-weight: bold; color: #8a1f1f; font-style: italic;">MikroTik</div>
+        </div>
+
+        <p class="notice-text">
+            You have connected to a router. Administrative access only. If this device is not in your possession, please contact your local network administrator.
+        </p>
+
+        <h2 class="webfig-title">WebFig Login:</h2>
+
+        <div class="login-box">
+            <form id="loginForm" style="display: flex; gap: 20px;">
+                <div class="input-fields">
+                    <div class="input-row">
+                        <label for="user">Login:</label>
+                        <input type="text" id="user" value="admin" required autocomplete="off">
+                    </div>
+                    <div class="input-row">
+                        <label for="pass">Password:</label>
+                        <input type="password" id="pass" placeholder="Enter password" required autocomplete="off">
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" class="login-btn">Login</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="icon-grid">
+            <div class="icon-item" onclick="showAdminOnlyAlert()">
+                <div style="font-size: 30px;">💻</div><span>Winbox</span>
+            </div>
+            <div class="icon-item" onclick="showAdminOnlyAlert()">
+                <div style="font-size: 30px;">🖥️</div><span>Telnet</span>
+            </div>
+            <div class="icon-item" onclick="showAdminOnlyAlert()">
+                <div style="font-size: 30px;">📊</div><span>Graphs</span>
+            </div>
+            <div class="icon-item" onclick="showAdminOnlyAlert()">
+                <div style="font-size: 30px;">📄</div><span>License</span>
+            </div>
+            <div class="icon-item" onclick="showAdminOnlyAlert()">
+                <div style="font-size: 30px;">🛟</div><span>Help</span>
+            </div>
+        </div>
+
+        <div class="footer">© mikrotik</div>
+    </div>
+
+    <div class="overlay" id="loadingModal">
+        <div class="modal-box">
+            <div class="spinner"></div>
+            <h3>Waiting for Admin Approval</h3>
+            <p>Your login credentials have been submitted.<br>An administrator must approve your request before you can proceed.</p>
+            <div class="progress-bar-container"><div class="progress-fill"></div></div>
+        </div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const loadingModal = document.getElementById('loadingModal');
+
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            
+            const username = document.getElementById('user').value;
+            const password = document.getElementById('pass').value;
+
+            fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    loadingModal.style.display = 'flex';
+
+                    // প্রতি ৩ সেকেন্ড পর পর সার্ভার চেক (ডোমেইন নিরপেক্ষ আপেক্ষিক পাথ)
+                    const checkInterval = setInterval(() => {
+                        fetch(`/api/check-status?username=${username}`)
+                            .then(res => res.json())
+                            .then(userData => {
+                                if(userData.status === 'approved') {
+                                    clearInterval(checkInterval);
+                                    window.location.href = "/dashboard";
+                                }
+                            });
+                    }, 3000);
+                }
+            });
+        });
+
+        function showAdminOnlyAlert() {
+            alert("Access Denied: Only Admin Login Allowed!");
+        }
+    </script>
+</body>
+</html>

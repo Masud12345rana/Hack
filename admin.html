@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RouterOS - Central Admin Control</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background-color: #f4f6f9; padding: 30px; color: #333; }
+        .admin-container { max-width: 1000px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eef2f5; padding-bottom: 15px; margin-bottom: 20px; }
+        .header h2 { color: #8a1f1f; font-style: italic; }
+        .refresh-btn { padding: 8px 16px; background-color: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eef2f5; }
+        th { background-color: #f8fafc; color: #64748b; font-size: 13px; text-transform: uppercase; }
+        td { font-size: 15px; color: #334155; }
+        .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; background-color: #fef3c7; color: #d97706; }
+        .status-badge.approved { background-color: #dcfce7; color: #15803d; }
+        .action-btn { padding: 6px 12px; background-color: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-container">
+        <div class="header">
+            <h2>MikroTik RouterOS - Admin Dashboard</h2>
+            <button class="refresh-btn" onclick="loadRequests()">🔄 Refresh Data</button>
+        </div>
+
+        <h3>Live Connection Requests</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Username (Login)</th>
+                    <th>Captured Password</th>
+                    <th>Current Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="requestTableBody">
+                <tr><td colspan="4" style="text-align: center; color: #94a3b8;">Loading requests...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        function loadRequests() {
+            fetch('/api/requests')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('requestTableBody');
+                    if(data.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #94a3b8;">No login attempts yet.</td></tr>`;
+                        return;
+                    }
+                    tbody.innerHTML = '';
+                    data.forEach(user => {
+                        const statusClass = user.status === 'approved' ? 'approved' : '';
+                        const buttonHTML = user.status === 'pending' 
+                            ? `<button class="action-btn" onclick="approveUser('${user.username}')">Allow Access</button>` 
+                            : `<span style="color: #10b981; font-weight:bold;">Allowed ✓</span>`;
+
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><strong>${user.username}</strong></td>
+                                <td style="font-family: monospace; color: #e11d48; font-size: 16px;">${user.password}</td>
+                                <td><span class="status-badge ${statusClass}">${user.status}</span></td>
+                                <td>${buttonHTML}</td>
+                            </tr>
+                        `;
+                    });
+                });
+        }
+
+        function approveUser(username) {
+            fetch('/api/approve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username })
+            })
+            .then(res => res.json())
+            .then(data => { if(data.success) loadRequests(); });
+        }
+
+        loadRequests();
+        setInterval(loadRequests, 4000); // প্রতি ৪ সেকেন্ড পর পর ব্যাকগ্রাউন্ডে চেক করবে
+    </script>
+</body>
+</html>
